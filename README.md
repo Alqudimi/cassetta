@@ -72,6 +72,8 @@ node packages/cli/dist/cassetta.mjs verify-signature \
   fixtures/local.jsonl manifest.json public-key.pem
 node packages/cli/dist/cassetta.mjs assert \
   fixtures/local.jsonl examples/contract.json --json
+node packages/cli/dist/cassetta.mjs report \
+  fixtures/local.jsonl examples/contract.json --markdown
 ```
 
 A contract is a small versioned JSON document that declares the expected direction, method, and JSON shape for selected cassette entries. Assertion failures include stable entry paths and actionable messages, and return exit code 1 for CI gates.
@@ -99,7 +101,8 @@ Default redaction covers common secret-bearing keys and bearer-like values befor
 | `cassetta check <cassette.jsonl> [--json\|--sarif]`                           | Validate version, sequence, entries, and pair shape.                                     |
 | `cassetta sign <cassette.jsonl> <private-key.pem> <manifest.json> [key-id]`   | Sign canonical cassette behavior with Ed25519.                                           |
 | `cassetta verify-signature <cassette.jsonl> <manifest.json> <public-key.pem>` | Verify the manifest and fail on tampering or wrong keys.                                 |
-| `cassetta assert <cassette.jsonl> <contract.json> [--json\|--sarif]`          | Enforce method, direction, and JSON shape contracts.                                     |     |
+| `cassetta assert <cassette.jsonl> <contract.json> [--json\|--sarif]`          | Enforce method, direction, and JSON shape contracts.                                     |
+| `cassetta report <cassette.jsonl> [contract.json] [--markdown]`               | Produce a compact verification report for reviews and CI artifacts.                      |     |
 
 ## Architecture
 

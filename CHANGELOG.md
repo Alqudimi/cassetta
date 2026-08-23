@@ -2,6 +2,10 @@
 
 All notable changes to Cassetta are documented here.
 
+## [0.9.0] — 2026-08-23
+
+This release adds a compact verification report command. `cassetta report` combines cassette entry counts with contract assertion status and emits either machine-readable JSON or review-friendly Markdown; contract failures preserve a non-zero exit code. The CLI smoke path now verifies the Markdown report and the CI packaging check targets v0.9.0.
+
 ## [0.8.0] — 2026-08-22
 
 This release adds a deterministic core benchmark covering normalization and same-baseline diff work across 200, 2,000, and 10,000 entries. The benchmark reports measured elapsed time and throughput locally and in CI without imposing machine-dependent thresholds. It also promotes the full core test suite and benchmark into the quality gate.
