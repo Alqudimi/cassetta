@@ -11,7 +11,8 @@ export class HttpTransportError extends Error {
     | "TIMEOUT"
     | "HTTP_ERROR"
     | "PAYLOAD_TOO_LARGE"
-    | "INVALID_JSON";
+    | "INVALID_JSON"
+    | "CORRELATION_MISMATCH";
 
   constructor(code: HttpTransportError["code"], message: string) {
     super(message);
@@ -68,7 +69,10 @@ export const captureHttpSession = async (
     const sequence = index * 2 + 1;
     const requestEntry = prepareEntry({
       sequence,
-      direction: "request",
+      direction:
+        message.id === undefined && message.method !== undefined
+          ? "notification"
+          : "request",
       timestamp: now(),
       message,
     });
@@ -112,6 +116,16 @@ export const captureHttpSession = async (
       );
     }
 
+    const isNotification =
+      message.id === undefined && message.method !== undefined;
+    if (isNotification && body.trim() === "") continue;
+    if (isNotification) {
+      throw new HttpTransportError(
+        "CORRELATION_MISMATCH",
+        `HTTP notification ${index + 1} unexpectedly returned a response`
+      );
+    }
+
     let responseMessage: ProtocolMessage;
     try {
       responseMessage = JSON.parse(body) as ProtocolMessage;
@@ -119,6 +133,16 @@ export const captureHttpSession = async (
       throw new HttpTransportError(
         "INVALID_JSON",
         `HTTP response ${index + 1} was not valid JSON`
+      );
+    }
+    if (
+      message.id !== undefined &&
+      responseMessage.id !== undefined &&
+      message.id !== responseMessage.id
+    ) {
+      throw new HttpTransportError(
+        "CORRELATION_MISMATCH",
+        `HTTP response ${index + 1} id did not match request id`
       );
     }
     const responseEntry = prepareEntry({

@@ -2,6 +2,10 @@
 
 All notable changes to Cassetta are documented here.
 
+## [0.10.0] — 2026-08-24
+
+This release hardens HTTP session capture with JSON-RPC semantics: notification messages are persisted with a notification direction without fabricating responses, and request/response IDs are correlated with explicit typed failures on mismatch. The transport suite covers both paths and the package documentation records the boundary.
+
 ## [0.9.0] — 2026-08-23
 
 This release adds a compact verification report command. `cassetta report` combines cassette entry counts with contract assertion status and emits either machine-readable JSON or review-friendly Markdown; contract failures preserve a non-zero exit code. The CLI smoke path now verifies the Markdown report and the CI packaging check targets v0.9.0.

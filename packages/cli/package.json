@@ -1,6 +1,6 @@
 {
   "name": "@cassetta/cli",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Capture, replay, diff, and check deterministic MCP workflow cassettes.",
   "license": "MIT",
   "type": "module",

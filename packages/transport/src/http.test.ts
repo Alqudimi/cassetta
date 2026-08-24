@@ -10,7 +10,7 @@ describe("HTTP transport", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       response(
         JSON.stringify({
-          id: "response-id",
+          id: "request-id",
           result: { token: "Bearer live-secret" },
         })
       )
@@ -67,6 +67,35 @@ describe("HTTP transport", () => {
     ).rejects.toMatchObject<HttpTransportError>({ code: "TIMEOUT" });
   });
 
+  it("records notifications without inventing a response", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(response("", { status: 202 }));
+    const result = await captureHttpSession(
+      [{ method: "notifications/progress", params: { progress: 0.5 } }],
+      { endpoint: "https://tools.example.test/rpc", fetchImpl }
+    );
+    expect(result.responses).toEqual([]);
+    expect(result.cassette.entries).toHaveLength(1);
+    expect(result.cassette.entries[0]?.direction).toBe("notification");
+  });
+
+  it("rejects a response with a different request id", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        response(JSON.stringify({ id: "other", result: { ok: true } }))
+      );
+    await expect(
+      captureHttpSession(
+        [{ id: "expected", method: "tools/call", params: {} }],
+        { endpoint: "https://tools.example.test/rpc", fetchImpl }
+      )
+    ).rejects.toMatchObject<HttpTransportError>({
+      code: "CORRELATION_MISMATCH",
+    });
+  });
+
   it("rejects non-2xx responses before parsing the body", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       response(JSON.stringify({ error: "upstream" }), {
@@ -88,7 +117,7 @@ describe("HTTP transport", () => {
       .fn<typeof fetch>()
       .mockResolvedValue(response("not-json"));
     await expect(
-      captureHttpSession([{ method: "tools/list" }], {
+      captureHttpSession([{ id: 1, method: "tools/list" }], {
         endpoint: "https://tools.example.test/rpc",
         fetchImpl: invalidJsonFetch,
       })
@@ -98,7 +127,7 @@ describe("HTTP transport", () => {
       .fn<typeof fetch>()
       .mockResolvedValue(response("123456789"));
     await expect(
-      captureHttpSession([{ method: "tools/list" }], {
+      captureHttpSession([{ id: 1, method: "tools/list" }], {
         endpoint: "https://tools.example.test/rpc",
         maxResponseBytes: 4,
         fetchImpl: oversizedFetch,
