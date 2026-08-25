@@ -2,6 +2,10 @@
 
 All notable changes to Cassetta are documented here.
 
+## [0.11.0] — 2026-08-25
+
+This release extends the unified verification report with optional Ed25519 manifest verification. `cassetta report` now combines contract status and signature status in JSON or Markdown, requires `--manifest` and `--public-key` as a pair, and exits non-zero when either verification fails. The CLI smoke gate and documentation cover the signed report workflow.
+
 ## [0.10.0] — 2026-08-24
 
 This release hardens HTTP session capture with JSON-RPC semantics: notification messages are persisted with a notification direction without fabricating responses, and request/response IDs are correlated with explicit typed failures on mismatch. The transport suite covers both paths and the package documentation records the boundary.
