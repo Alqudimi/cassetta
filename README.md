@@ -73,7 +73,8 @@ node packages/cli/dist/cassetta.mjs verify-signature \
 node packages/cli/dist/cassetta.mjs assert \
   fixtures/local.jsonl examples/contract.json --json
 node packages/cli/dist/cassetta.mjs report \
-  fixtures/local.jsonl examples/contract.json --markdown
+  fixtures/local.jsonl examples/contract.json --markdown \
+  --manifest manifest.json --public-key public-key.pem
 ```
 
 A contract is a small versioned JSON document that declares the expected direction, method, and JSON shape for selected cassette entries. Assertion failures include stable entry paths and actionable messages, and return exit code 1 for CI gates.
@@ -92,17 +93,17 @@ Default redaction covers common secret-bearing keys and bearer-like values befor
 
 ## Commands
 
-| Command                                                                       | Purpose                                                                                  |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --- |
-| `cassetta record <input> <output>`                                            | Normalize and redact an existing cassette.                                               |
-| `cassetta capture-stdio <requests> <output> <command> [...args]`              | Run a bounded local JSONL process and capture its responses.                             |
-| `cassetta replay <cassette> [requests.json]`                                  | Inspect a cassette or validate supplied requests against it without starting a provider. |
-| `cassetta diff <expected> <actual> [--json\|--sarif]`                         | Compare two cassettes and emit CI-friendly evidence.                                     |
-| `cassetta check <cassette.jsonl> [--json\|--sarif]`                           | Validate version, sequence, entries, and pair shape.                                     |
-| `cassetta sign <cassette.jsonl> <private-key.pem> <manifest.json> [key-id]`   | Sign canonical cassette behavior with Ed25519.                                           |
-| `cassetta verify-signature <cassette.jsonl> <manifest.json> <public-key.pem>` | Verify the manifest and fail on tampering or wrong keys.                                 |
-| `cassetta assert <cassette.jsonl> <contract.json> [--json\|--sarif]`          | Enforce method, direction, and JSON shape contracts.                                     |
-| `cassetta report <cassette.jsonl> [contract.json] [--markdown]`               | Produce a compact verification report for reviews and CI artifacts.                      |     |
+| Command                                                                                           | Purpose                                                                                                    |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `cassetta record <input> <output>`                                                                | Normalize and redact an existing cassette.                                                                 |
+| `cassetta capture-stdio <requests> <output> <command> [...args]`                                  | Run a bounded local JSONL process and capture its responses.                                               |
+| `cassetta replay <cassette> [requests.json]`                                                      | Inspect a cassette or validate supplied requests against it without starting a provider.                   |
+| `cassetta diff <expected> <actual> [--json\|--sarif]`                                             | Compare two cassettes and emit CI-friendly evidence.                                                       |
+| `cassetta check <cassette.jsonl> [--json\|--sarif]`                                               | Validate version, sequence, entries, and pair shape.                                                       |
+| `cassetta sign <cassette.jsonl> <private-key.pem> <manifest.json> [key-id]`                       | Sign canonical cassette behavior with Ed25519.                                                             |
+| `cassetta verify-signature <cassette.jsonl> <manifest.json> <public-key.pem>`                     | Verify the manifest and fail on tampering or wrong keys.                                                   |
+| `cassetta assert <cassette.jsonl> <contract.json> [--json\|--sarif]`                              | Enforce method, direction, and JSON shape contracts.                                                       |
+| `cassetta report <cassette.jsonl> [contract.json] [--markdown] [--manifest ... --public-key ...]` | Produce one JSON/Markdown artifact with contract and optional signature status; exits non-zero on failure. |
 
 ## Architecture
 
@@ -158,7 +159,7 @@ Start with [`CONTRIBUTING.md`](CONTRIBUTING.md), run the quality gate, and inclu
 
 ## Roadmap
 
-The next milestones are an MCP SDK-native stdio proxy, full Streamable HTTP session semantics, signed cassette manifests, schema-aware contract assertions, a human-readable replay report, and a GitHub Action that uploads a compact diff artifact on failure. These extensions are designed around the existing ports rather than a rewrite.
+The next milestones are an MCP SDK-native stdio proxy, full Streamable HTTP session semantics, and a GitHub Action that uploads a compact diff artifact on failure. Signed manifests, schema-aware contract assertions, and the unified verification report are implemented on the existing ports rather than requiring a rewrite.
 
 ## License
 

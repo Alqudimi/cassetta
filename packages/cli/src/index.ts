@@ -40,7 +40,7 @@ Usage:
   cassetta sign <cassette.jsonl> <private-key.pem> <manifest.json> [key-id]
   cassetta verify-signature <cassette.jsonl> <manifest.json> <public-key.pem>
   cassetta assert <cassette.jsonl> <contract.json> [--json|--sarif]
-  cassetta report <cassette.jsonl> [contract.json] [--markdown]
+  cassetta report <cassette.jsonl> [contract.json] [--markdown] [--manifest manifest.json --public-key public-key.pem]
 `;
 
 const readCassette = async (file: string): Promise<Cassette> =>
@@ -66,12 +66,31 @@ const readRequests = async (file: string): Promise<ProtocolMessage[]> => {
   return value as ProtocolMessage[];
 };
 
-const parseFlags = (args: string[]) => ({
-  positional: args.filter(arg => !arg.startsWith("--")),
-  json: args.includes("--json"),
-  sarif: args.includes("--sarif"),
-  markdown: args.includes("--markdown"),
-});
+const flagValue = (args: string[], flag: string): string | undefined => {
+  const index = args.indexOf(flag);
+  return index === -1 ? undefined : args[index + 1];
+};
+
+const parseFlags = (args: string[]) => {
+  const positional: string[] = [];
+  const valueFlags = new Set(["--manifest", "--public-key"]);
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg.startsWith("--")) {
+      if (valueFlags.has(arg)) index += 1;
+      continue;
+    }
+    positional.push(arg);
+  }
+  return {
+    positional,
+    json: args.includes("--json"),
+    sarif: args.includes("--sarif"),
+    markdown: args.includes("--markdown"),
+    manifest: flagValue(args, "--manifest"),
+    publicKey: flagValue(args, "--public-key"),
+  };
+};
 
 const sarif = (
   tool: string,
@@ -248,18 +267,33 @@ const main = async (): Promise<void> => {
     if (!cassetteFile)
       throw new CliUsageError("report requires a cassette path");
     const cassette = await readCassette(cassetteFile);
+    if (Boolean(parsed.manifest) !== Boolean(parsed.publicKey))
+      throw new CliUsageError(
+        "report signature verification requires --manifest and --public-key together"
+      );
     const issues = contractFile
       ? validateCassetteContract(
           cassette,
           await readJson<CassetteContract>(contractFile)
         )
       : [];
+    const signature =
+      parsed.manifest && parsed.publicKey
+        ? {
+            valid: verifyCassette(
+              cassette,
+              await readJson<CassetteManifest>(parsed.manifest),
+              await readFile(resolve(parsed.publicKey))
+            ),
+          }
+        : { status: "not-run" };
     const report = {
       cassette: cassette.name,
       entries: cassette.entries.length,
       contract: contractFile
         ? { valid: issues.length === 0, issues }
         : { status: "not-run" },
+      signature,
     };
     if (parsed.markdown) {
       const contractStatus = contractFile
@@ -267,13 +301,16 @@ const main = async (): Promise<void> => {
           ? "PASS"
           : `FAIL (${issues.length} issue${issues.length === 1 ? "" : "s"})`
         : "NOT RUN";
+      const signatureStatus =
+        "valid" in signature ? (signature.valid ? "PASS" : "FAIL") : "NOT RUN";
       console.log(
-        `# Cassetta verification report\\n\\n- Cassette: \`${report.cassette}\`\\n- Entries: ${report.entries}\\n- Contract: **${contractStatus}**\\n`
+        `# Cassetta verification report\n\n- Cassette: \`${report.cassette}\`\n- Entries: ${report.entries}\n- Contract: **${contractStatus}**\n- Signature: **${signatureStatus}**\n`
       );
     } else {
       console.log(JSON.stringify(report, null, 2));
     }
-    if (issues.length > 0) process.exitCode = 1;
+    if (issues.length > 0 || ("valid" in signature && !signature.valid))
+      process.exitCode = 1;
     return;
   }
 
