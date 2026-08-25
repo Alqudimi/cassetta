@@ -54,6 +54,31 @@ describe("offline replay", () => {
     }
   });
 
+  it("replays request/response pairs with interleaved notifications", () => {
+    const notificationCassette: Cassette = {
+      ...cassette,
+      entries: [
+        cassette.entries[0],
+        {
+          sequence: 2,
+          direction: "notification",
+          timestamp: "<volatile-time>",
+          message: { method: "notifications/progress", params: { value: 1 } },
+        },
+        { ...cassette.entries[1], sequence: 3 },
+      ],
+    };
+
+    const result = replayCassette(notificationCassette, [
+      { id: "new-id", method: "tools/list", params: { query: "cassetta" } },
+    ]);
+
+    expect(result.matchedPairs).toBe(1);
+    expect(result.responses).toEqual([
+      { id: "<volatile-id>", result: { tools: ["search"] } },
+    ]);
+  });
+
   it("rejects a cassette that is not arranged as request/response pairs", () => {
     expect(() =>
       replayCassette({ ...cassette, entries: [cassette.entries[1]] }, [])

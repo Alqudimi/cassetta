@@ -186,14 +186,35 @@ const main = async (): Promise<void> => {
     const cassette = await readCassette(file);
     if (cassette.entries.length === 0)
       throw new CliUsageError("cassette has no entries");
-    const findings = cassette.entries
-      .filter(
-        (entry, index) => entry.direction === "response" && index % 2 === 0
-      )
-      .map(entry => ({
-        path: `entries[${entry.sequence - 1}]`,
-        message: "response is not paired after a request",
-      }));
+    const findings: Array<{ path: string; message: string }> = [];
+    let pendingRequest: Cassette["entries"][number] | undefined;
+    for (const entry of cassette.entries) {
+      if (entry.direction === "notification") continue;
+      if (entry.direction === "request") {
+        if (pendingRequest) {
+          findings.push({
+            path: `entries[${pendingRequest.sequence - 1}]`,
+            message: "request is not paired with a response",
+          });
+        }
+        pendingRequest = entry;
+        continue;
+      }
+      if (!pendingRequest) {
+        findings.push({
+          path: `entries[${entry.sequence - 1}]`,
+          message: "response is not paired after a request",
+        });
+        continue;
+      }
+      pendingRequest = undefined;
+    }
+    if (pendingRequest) {
+      findings.push({
+        path: `entries[${pendingRequest.sequence - 1}]`,
+        message: "request is not paired with a response",
+      });
+    }
     console.log(
       JSON.stringify(
         parsed.sarif
