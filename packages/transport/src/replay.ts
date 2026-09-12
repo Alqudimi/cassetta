@@ -29,21 +29,39 @@ const pairsFromCassette = (
   cassette: Cassette
 ): Array<{ request: CassetteEntry; response: CassetteEntry }> => {
   const pairs: Array<{ request: CassetteEntry; response: CassetteEntry }> = [];
-  for (let index = 0; index < cassette.entries.length; index += 2) {
-    const request = cassette.entries[index];
-    const response = cassette.entries[index + 1];
-    if (
-      !request ||
-      request.direction !== "request" ||
-      !response ||
-      response.direction !== "response"
-    ) {
+  let pendingRequest: CassetteEntry | undefined;
+
+  for (const entry of cassette.entries) {
+    // Notifications are standalone protocol messages and intentionally have no
+    // response. They must not shift request/response pairing.
+    if (entry.direction === "notification") continue;
+
+    if (entry.direction === "request") {
+      if (pendingRequest) {
+        throw new ReplayMismatchError(
+          `Cassette entry ${pendingRequest.sequence} is not a request/response pair`,
+          pendingRequest.sequence
+        );
+      }
+      pendingRequest = entry;
+      continue;
+    }
+
+    if (!pendingRequest) {
       throw new ReplayMismatchError(
-        `Cassette entry ${request?.sequence ?? index + 1} is not a request/response pair`,
-        request?.sequence ?? index + 1
+        `Cassette entry ${entry.sequence} is not a request/response pair`,
+        entry.sequence
       );
     }
-    pairs.push({ request, response });
+    pairs.push({ request: pendingRequest, response: entry });
+    pendingRequest = undefined;
+  }
+
+  if (pendingRequest) {
+    throw new ReplayMismatchError(
+      `Cassette entry ${pendingRequest.sequence} is not a request/response pair`,
+      pendingRequest.sequence
+    );
   }
   return pairs;
 };
