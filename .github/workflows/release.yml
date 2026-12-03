@@ -27,7 +27,7 @@ jobs:
       - run: pnpm test:cli
       - run: pnpm build:cli
       - run: pnpm --dir packages/cli pack --pack-destination /tmp/cassetta-pack
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: /tmp/cassetta-pack/*.tgz
           generate_release_notes: true
