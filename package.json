@@ -83,7 +83,7 @@
     "@vitejs/plugin-react": "^5.0.4",
     "@vitest/coverage-v8": "4.1.10",
     "add": "^2.0.6",
-    "autoprefixer": "^10.4.20",
+    "autoprefixer": "^10.7.1",
     "esbuild": "^0.25.0",
     "pnpm": "^11.22.0",
     "postcss": "^8.5.26",
